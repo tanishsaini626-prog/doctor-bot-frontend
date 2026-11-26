@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import api, { setSession, clearSession, getToken, getUser } from './api';
 
@@ -21,29 +22,45 @@ function isTokenExpired(token) {
   return Date.now() >= payload.exp * 1000;
 }
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getUser());
-  const [token, setToken] = useState(() => getToken());
-  const [checking, setChecking] = useState(() => !!getToken());
+function getInitialToken() {
+  const t = getToken();
+  if (t && isTokenExpired(t)) {
+    clearSession();
+    return null;
+  }
+  return t;
+}
 
-  // Confirm the stored token is still valid when the app opens.
-  // First do a client-side expiry check so we don't hit the API with stale tokens.
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => getInitialToken());
+  const [user, setUser] = useState(() => (getInitialToken() ? getUser() : null));
+  const [checking, setChecking] = useState(() => !!getInitialToken());
+
+  // Confirm the stored token is still valid against the backend when the app opens.
   useEffect(() => {
     let cancelled = false;
-    if (!token) { setChecking(false); return; }
-    if (isTokenExpired(token)) {
-      clearSession();
-      setToken(null);
-      setUser(null);
-      setChecking(false);
-      return;
-    }
+    if (!token) return;
+
     api.get('/api/me')
-      .then(({ data }) => { if (!cancelled) setUser(data); })
-      .catch(() => { if (!cancelled) { clearSession(); setUser(null); setToken(null); } })
-      .finally(() => { if (!cancelled) setChecking(false); });
+      .then(({ data }) => {
+        if (!cancelled) {
+          setUser(data);
+          setSession(token, data);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearSession();
+          setUser(null);
+          setToken(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+
     return () => { cancelled = true; };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const login = useCallback(async (email, password) => {
     const { data } = await api.post('/api/auth/login', { email, password });
@@ -53,14 +70,47 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
-  const logout = useCallback(() => {
-    clearSession();
-    setToken(null);
-    setUser(null);
+  const registerClinic = useCallback(async (formData) => {
+    const { data } = await api.post('/api/auth/register-clinic', formData);
+    if (data.token && data.user) {
+      setSession(data.token, data.user);
+      setToken(data.token);
+      setUser(data.user);
+    }
+    return data;
   }, []);
 
+  const logout = useCallback(async () => {
+    try {
+      await api.post('/api/auth/logout');
+    } catch {
+      // Best-effort logout - proceed with local cleanup regardless
+    } finally {
+      clearSession();
+      setToken(null);
+      setUser(null);
+    }
+  }, []);
+
+  const isPlatformAdmin = user?.role === 'platform_admin';
+  const isClinicUser = Boolean(user && ['clinic_owner', 'clinic_staff', 'receptionist'].includes(user.role));
+  const clinicId = user?.clinic || null;
+
   return (
-    <AuthContext.Provider value={{ user, token, checking, login, logout, isLoggedIn: !!token }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        checking,
+        login,
+        registerClinic,
+        logout,
+        isLoggedIn: !!token,
+        isPlatformAdmin,
+        isClinicUser,
+        clinicId,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
