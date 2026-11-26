@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../api';
 import { Calendar as CalendarIcon, Clock, User, Filter, RefreshCw, AlertCircle } from 'lucide-react';
+import SourceBadge from '../components/SourceBadge';
 
 export default function Calendar() {
   const [appointments, setAppointments] = useState([]);
@@ -112,16 +113,19 @@ export default function Calendar() {
                     <div className="text-xs text-slate-400 italic py-2">No bookings for this slot</div>
                   ) : (
                     inSlot.map(appt => (
-                      <div key={appt._id} className="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-                        <div className="flex items-center justify-between">
+                      <div key={appt._id} className="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1.5">
+                        <div className="flex items-center justify-between gap-1.5">
                           <span className="font-semibold text-sm text-slate-800 dark:text-white truncate">{appt.name || 'Unknown Patient'}</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 shrink-0">
                             {appt.status || 'Confirmed'}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                          <User size={12} />
-                          <span>{appt.reason || 'General Checkup'}</span>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
+                          <span className="flex items-center gap-1.5 truncate">
+                            <User size={12} className="shrink-0" />
+                            <span className="truncate">{appt.reason || 'General Checkup'}</span>
+                          </span>
+                          <SourceBadge source={appt.source} />
                         </div>
                       </div>
                     ))

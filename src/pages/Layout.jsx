@@ -13,17 +13,23 @@ import {
   Stethoscope,
   Sun,
   Moon,
-  Clock
+  Clock,
+  Inbox,
+  Bot,
+  CreditCard,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 
 const NAV_ITEMS = [
   { to: '/app', label: 'Appointments', icon: CalendarIcon },
+  { to: '/app/ai-receptionist', label: 'AI Receptionist', icon: Bot },
   { to: '/app/calendar', label: 'Calendar View', icon: Clock },
   { to: '/app/calls', label: 'Call Log', icon: PhoneCall },
   { to: '/app/patients', label: 'Patients Directory', icon: Users },
   { to: '/app/doctors', label: 'Doctors', icon: Stethoscope },
+  { to: '/app/leads', label: 'Clinic Leads', icon: Inbox },
   { to: '/app/analytics', label: 'Analytics & Reports', icon: BarChart3 },
+  { to: '/app/billing', label: 'Billing & Usage', icon: CreditCard },
   { to: '/app/settings', label: 'Clinic Settings', icon: Settings },
 ];
 
@@ -43,7 +49,7 @@ export default function Layout({ children, darkMode, setDarkMode, title, actions
         <NavLink
           key={to}
           to={to}
-          end={to === '/'}
+          end={to === '/app'}
           onClick={() => setMobileOpen(false)}
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
@@ -64,11 +70,18 @@ export default function Layout({ children, darkMode, setDarkMode, title, actions
     <div className="border-t border-slate-700/60 pt-4 mt-auto">
       <div className="flex items-center gap-3 px-2 mb-3">
         <div className="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs uppercase border border-blue-500/30">
-          {(user?.email || 'A')[0]}
+          {(user?.name || user?.email || 'C')[0]}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold text-white truncate">{user?.name || 'Clinic Admin'}</div>
-          <div className="text-[11px] text-slate-400 truncate">{user?.email || 'admin@medibot.test'}</div>
+          <div className="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+            <span>{user?.name || 'Clinic User'}</span>
+            {user?.role && (
+              <span className="text-[10px] bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded font-medium">
+                {user.role.replace('_', ' ')}
+              </span>
+            )}
+          </div>
+          <div className="text-[11px] text-slate-400 truncate">{user?.email || 'user@medibot.local'}</div>
         </div>
       </div>
       <button
@@ -89,7 +102,7 @@ export default function Layout({ children, darkMode, setDarkMode, title, actions
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-white leading-tight">MediBot</h1>
-            <p className="text-[11px] text-slate-400 font-medium">AI Clinic Assistant</p>
+            <p className="text-[11px] text-slate-400 font-medium">Clinic Portal</p>
           </div>
         </div>
         {renderNavLinks()}

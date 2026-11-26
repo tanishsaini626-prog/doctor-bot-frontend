@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../api';
-import { Users, Search, Phone, Calendar, Clock, Eye, AlertCircle, X, CheckCircle } from 'lucide-react';
+import { Users, Search, Phone, Calendar, Eye, AlertCircle, X } from 'lucide-react';
 
 export default function Patients() {
   const [patients, setPatients] = useState([]);
@@ -10,21 +10,19 @@ export default function Patients() {
   const [selectedPatient, setSelectedPatient] = useState(null);
 
   useEffect(() => {
-    loadPatients();
+    let cancelled = false;
+    api.get('/api/patients')
+      .then(res => {
+        if (!cancelled) setPatients(res.data || []);
+      })
+      .catch(err => {
+        if (!cancelled) setError(err.response?.data?.error || 'Could not load patient records');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
-
-  async function loadPatients() {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await api.get('/api/patients');
-      setPatients(res.data || []);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Could not load patient records');
-    } finally {
-      setLoading(false);
-    }
-  }
 
   const filteredPatients = patients.filter(p => {
     const query = search.toLowerCase();
